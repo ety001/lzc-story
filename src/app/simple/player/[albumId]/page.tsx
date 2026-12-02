@@ -202,9 +202,17 @@ export default function SimplePlayerPage() {
         }
       `}</style>
 
-      <div className="container" id="mainContainer" suppressHydrationWarning>
-        <div className="loading" suppressHydrationWarning>加载中...</div>
-      </div>
+      {/*
+       * 同上：用 dangerouslySetInnerHTML 渲染占位内容，React 不协调该子树，
+       * 内嵌脚本替换 innerHTML 时不会触发 hydration 不匹配导致的整页重渲染
+       * （重渲染会把脚本渲染好的播放器界面清掉并丢失正在播放的 audio 元素）。
+       */}
+      <div
+        className="container"
+        id="mainContainer"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: '<div class="loading">加载中...</div>' }}
+      />
 
       <script
         dangerouslySetInnerHTML={{

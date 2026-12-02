@@ -114,9 +114,13 @@ export default function SimpleListPage() {
           <a href="/simple/history" className="nav-link" suppressHydrationWarning>播放历史</a>
         </div>
 
-        <div className="album-list" id="albumList" suppressHydrationWarning>
-          <div className="loading" suppressHydrationWarning>加载中...</div>
-        </div>
+        {/* 同上：用 dangerouslySetInnerHTML 让 React 不协调这段子树，避免脚本替换内容后触发 hydration 重渲染 */}
+        <div
+          className="album-list"
+          id="albumList"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: '<div class="loading">加载中...</div>' }}
+        />
       </div>
 
       <script
