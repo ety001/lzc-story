@@ -18,7 +18,8 @@ export default function PasswordSetupPage() {
 
           // 如果密码已经设置，重定向到管理页面
           if (data.hasPassword) {
-            router.replace('/admin');
+            // 同样走整页导航：CSR 缓存里可能存有 /admin 的 middleware 重定向结果
+            window.location.replace('/admin');
             return;
           }
         }
@@ -34,7 +35,8 @@ export default function PasswordSetupPage() {
   }, [router]);
 
   const handlePasswordSetup = () => {
-    router.push('/admin');
+    // 整页导航，避开客户端路由缓存里 /admin 的重定向条目
+    window.location.replace('/admin');
   };
 
   const handleBack = () => {

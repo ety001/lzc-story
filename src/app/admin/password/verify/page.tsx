@@ -34,7 +34,11 @@ export default function PasswordVerifyPage() {
   }, [router]);
 
   const handlePasswordVerified = () => {
-    router.replace('/admin');
+    // 客户端路由缓存里存有 /admin 的 middleware 重定向结果（未登录时点「管理专辑」
+    // 会被 307 到本页，那次 CSR 导航把重定向结果缓存了下来），
+    // router.replace 会直接复用这条缓存、不发请求，页面看起来「点了没反应」。
+    // 登录会改变会话状态，这里改用整页导航，保证一定进入 /admin。
+    window.location.replace('/admin');
   };
 
   const handleBack = () => {
