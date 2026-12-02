@@ -54,7 +54,12 @@ export default function LandingPage() {
       `}</style>
       <div className="loading-wrapper">
         <div className="loading-container">
-          <span className="loading-text">加载中...</span>
+          {/*
+           * 文案由内嵌脚本改写，用 dangerouslySetInnerHTML 让 React 不协调这段文本，
+           * 避免脚本先于 hydration 完成时触发 React error #418（hydration 不匹配）
+           * 导致整页重渲染，把脚本写入的提示文案又改回「加载中...」。
+           */}
+          <span className="loading-text" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '加载中...' }} />
           <div className="loading-spinner" suppressHydrationWarning></div>
           <a href="/simple/list" className="simple-link" suppressHydrationWarning>直接进入简单版</a>
           <a href="/car/index.html" className="simple-link" suppressHydrationWarning>进入车机静态版（老设备）</a>

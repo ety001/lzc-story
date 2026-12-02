@@ -114,9 +114,19 @@ export default function SimpleHistoryPage() {
           <h1>播放历史</h1>
         </div>
 
-        <div className="history-list" id="historyList" suppressHydrationWarning>
-          <div className="loading" suppressHydrationWarning>加载中...</div>
-        </div>
+        {/*
+         * 占位内容用 dangerouslySetInnerHTML 渲染：
+         * React 不会协调（hydrate/reconcile）这段子树，
+         * 因此下方内嵌脚本用 innerHTML 替换内容时不会触发
+         * hydration 不匹配（React error #418）导致的整页重渲染，
+         * 避免了「一直卡在加载中...」的问题。
+         */}
+        <div
+          className="history-list"
+          id="historyList"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: '<div class="loading">加载中...</div>' }}
+        />
       </div>
 
       <script
