@@ -13,7 +13,7 @@
 - 专辑管理（创建、编辑、删除，支持文件系统路径浏览）
 - 自动扫描指定路径的音频文件（支持 mp3, wav, m4a, aac, flac, ogg）
 - 播放历史与断点续播（每 5 秒自动保存进度）
-- **老版本 WebView 兼容**：检测到 Chrome/WebView ≤ 74 时自动跳转到无 React 的简化版页面
+- **老版本 WebView 兼容**：检测到 Chrome/WebView ≤ 74 时自动跳转到 `public/car/` 下的纯静态车机版页面
 
 ---
 
@@ -49,17 +49,16 @@ src/
 │   ├── admin/                  # 管理界面
 │   ├── admin/password/         # 密码设置 / 验证页面
 │   ├── home/                   # 主首页
-│   ├── landing/                # 落地页：检测浏览器版本并自动跳转
+│   ├── landing/                # 落地页：检测浏览器版本，自动跳转普通版(/home) 或车机版(/car)
+│   │   ├── landing-script.ts    # 共享的 ES5 检测脚本字符串
+│   │   └── landing-trigger.tsx  # CSR 到达时用 createElement 补注入脚本
 │   ├── player/                 # 音频播放器页面
-│   ├── simple/                 # 老版本 WebView 简化版（无 React 交互，纯内嵌 JS）
-│   │   ├── layout.tsx
-│   │   ├── list/page.tsx
-│   │   ├── player/[albumId]/page.tsx
-│   │   └── history/page.tsx
 │   ├── test/                   # 本地测试页面（仅 localhost 可访问）
 │   ├── layout.tsx              # 根布局
 │   ├── page.tsx                # 根页面（重导出 landing/page）
 │   └── globals.css
+├── public/
+│   └── car/                    # 车机版纯静态页面（index/player/history.html + PWA manifest）
 ├── components/                 # React 组件
 │   ├── AdminInterface.tsx
 │   ├── AlbumSelector.tsx
@@ -136,7 +135,7 @@ pnpm test:ui       # Vitest UI
 - 使用 **App Router**（`src/app/`）。
 - API Routes 统一放在 `src/app/api/**/route.ts`。
 - `page.tsx` 是页面入口，`layout.tsx` 是布局。
-- `/` 根页面实际上重导出 `landing/page`，用于版本检测与自动跳转。
+- `/` 根页面实际上重导出 `landing/page`，用于版本检测与自动跳转（`force-dynamic`，每次访问生成新 nonce）；页面上另有「进入普通版」「进入车机版」两个手动入口。
 
 ### 数据库
 - 核心文件：`src/lib/sqlite-database.ts`。
@@ -153,7 +152,7 @@ pnpm test:ui       # Vitest UI
 
 ### 样式
 - 使用 Tailwind CSS 4。
-- `simple/` 下的页面为了兼容老版本 WebView，大量使用内嵌 `<style>` 和原生 `dangerouslySetInnerHTML` 中的 ES5 兼容 JS，**不要随意把这些页面改为现代 React 组件**。
+- `public/car/` 下的静态页面为了兼容老版本 WebView，大量使用内嵌 `<style>` 和 ES5 兼容原生 JS，**不要随意把这些页面改为现代 React 组件**。
 
 ### 类型
 - 类型定义集中在 `src/types/index.ts`。
@@ -205,7 +204,8 @@ pnpm test:ui       # Vitest UI
 
 ## 给 Agent 的特别提醒
 
-- **不要改动 `simple/` 目录下页面的实现方式**：这些页面是为 Chrome/WebView ≤ 74 准备的兼容页面，使用内嵌 `<script>` 和原生 DOM 操作。使用现代 React 语法或 Hook 会导致老版本内核无法运行。
+- **不要改动 `public/car/` 下页面的实现方式**：这些页面是为 Chrome/WebView ≤ 74、iOS 8 准备的兼容页面，使用内嵌 `<script>` 和原生 DOM 操作。使用现代 React 语法或 Hook 会导致老版本内核无法运行。
+- **落地页脚本需要在两种路径下都能执行**：整页加载时由 HTML 解析器执行内联 `<script>`；客户端路由（如从播放页左上角返回）到达 `/` 时 React 渲染的 `<script>` 不会被执行，改由 `landing-trigger.tsx` 用 `document.createElement` 补注入。两份注入共享 `landing-script.ts`，脚本内部用每次 render 生成的 nonce 保证「同一次访问只执行一次」，改动时请保持该幂等逻辑与组件卸载时的 `__landingCancel` 取消逻辑。
 - **修改数据库表结构后**：如果新增列，请参考 `migrateDatabase()` 的写法，在 `src/lib/sqlite-database.ts` 中添加 `ALTER TABLE` 迁移逻辑，保证旧数据库兼容。
 - **构建阶段不要访问数据库**：任何在构建时执行的代码（如 `generateStaticParams`、顶层导入的立即执行代码）如果调用 `dbManager`，会导致构建失败。现有代码已通过 `NEXT_PHASE` 做了保护，修改时请保持。
 - **保持中文文案**：所有面向用户的 UI 文案、注释、README 均以中文为主，提交前请检查一致性。

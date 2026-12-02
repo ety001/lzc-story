@@ -28,9 +28,10 @@ pnpm test:run         # Vitest 单次运行 (CI)
 
 ### 双界面设计
 
-- **现代版** (`src/app/player/`, `src/app/home/`): React 组件，面向现代浏览器
-- **简化版** (`src/app/simple/`): 纯内嵌 ES5 JS + 原生 DOM，**专为 Chrome/WebView ≤ 74 兼容**
-  - `landing/page.tsx` 自动检测浏览器版本并跳转到对应界面
+- **普通版（现代版）** (`src/app/player/`, `src/app/home/`): React 组件，面向现代浏览器
+- **车机版** (`public/car/`): 纯静态 HTML + 内嵌 ES5 JS，面向 Chrome/WebView ≤ 74 / iOS 8 老设备
+  - `landing/page.tsx` 自动检测浏览器版本，老内核跳 `/car/index.html`、其余跳 `/home`，页面提供「进入普通版」「进入车机版」两个手动入口
+  - CSR 到达 `/` 时内联脚本不会执行，由 `landing-trigger.tsx` 用 `createElement` 补注入同一份 `landing-script.ts`（nonce 保证一次访问只执行一次）
 - **管理界面** (`src/app/admin/`): 密码保护，middleware 做路由守卫
 
 ### 数据库 (SQLite)
@@ -53,7 +54,8 @@ pnpm test:run         # Vitest 单次运行 (CI)
 
 ## 关键约定
 
-- **不要改动 `simple/` 目录下的实现方式** — 使用 React/Hook 会导致老版本 WebView 无法运行
+- **不要改动 `public/car/` 下页面的实现方式** — 使用 React/Hook 会导致老版本 WebView 无法运行
+- **落地页检测脚本要保证两种路径都能执行** — 解析期内联 `<script>` + CSR 到达时 `landing-trigger.tsx` 的 `createElement` 补注入，共享 `landing-script.ts` 并保留 nonce 幂等与 `__landingCancel` 取消逻辑
 - **修改数据库表结构后** — 必须在 `migrateDatabase()` 中添加迁移逻辑
 - **构建时执行的代码不能调用 dbManager** — 保持 `NEXT_PHASE` 保护
 
